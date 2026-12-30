@@ -1,0 +1,80 @@
+<!-- ... existing code ... -->
+                    <!-- Status-Steuerung -->
+                    <div class="pt-4 border-t border-slate-100">
+<!-- ... existing code ... -->
+            detailPanel.querySelectorAll('.status-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const newStatus = btn.dataset.setStatus;
+                    booth.status = newStatus;
+                    updateStats();
+                    renderBooths();
+                    renderDetailPanel();
+                    persistAndSyncState({ pushFirestore: true, updateHash: true });
+                    showToast(`„${booth.title}“ ist jetzt als ${STATUS_META[newStatus].label} markiert.`);
+                });
+            });
+
+            // Button zum Vorschlagen einer Änderung per E-Mail zur Freigabe
+            const suggestEditBtn = document.createElement('button');
+            suggestEditBtn.type = 'button';
+            suggestEditBtn.className = 'w-full mt-3 py-2.5 px-4 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold text-sm transition flex items-center justify-center gap-2';
+            suggestEditBtn.innerHTML = '<span>✉️</span><span>Änderung per E-Mail zur Freigabe senden</span>';
+            suggestEditBtn.addEventListener('click', () => {
+                sendProposalByEmail('Änderungsvorschlag', booth);
+            });
+            detailPanel.appendChild(suggestEditBtn);
+<!-- ... existing code ... -->
+        function copyTextToClipboard(text) {
+            return Promise.resolve(fallbackCopy(text));
+        }
+
+        function fallbackCopy(text) {
+<!-- ... existing code ... -->
+        // E-Mail-Konfiguration für Freigabe-Vorschläge (hier deine eigene E-Mail-Adresse eintragen)
+        const APPROVAL_EMAIL = 'aeon.hochberg@gmail.com';
+
+        /**
+         * Erzeugt einen mailto:-Link mit allen Standdetails und einem fertigen Freigabe-Link.
+         * Beim Öffnen des Freigabe-Links wird der geänderte Stand direkt in der Karte geladen.
+         */
+        function buildApprovalShareUrl(proposedBooth) {
+            const tempBooths = booths.some(b => b.id === proposedBooth.id)
+                ? booths.map(b => (b.id === proposedBooth.id ? proposedBooth : b))
+                : [...booths, proposedBooth];
+            const encoded = encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(tempBooths)))));
+            const baseUrl = window.location.href.split('#')[0];
+            const activeRoom = typeof roomId !== 'undefined' && roomId ? roomId : 'jena-markt';
+            return `${baseUrl}#room=${encodeURIComponent(activeRoom)}&state=${encoded}`;
+        }
+
+        function sendProposalByEmail(actionLabel, boothData) {
+            const approvalUrl = buildApprovalShareUrl(boothData);
+            const subject = encodeURIComponent(`[Zukunftswerkstatt Jena] ${actionLabel}: ${boothData.title}`);
+            const body = encodeURIComponent([
+                `Hallo,`,
+                ``,
+                `es liegt ein neuer ${actionLabel} für die Zukunftswerkstatt auf dem Markt in Jena vor:`,
+                ``,
+                `Titel: ${boothData.title || '-'}`,
+                `Kategorie: ${boothData.category || '-'}`,
+                `Status: ${boothData.status || '-'}`,
+                `Position: X=${boothData.x ?? '-'}%, Y=${boothData.y ?? '-'}%`,
+                `Mitmach-Angebot: ${boothData.offer || boothData.description || '-'}`,
+                `Ausstattung/Bedarf: ${boothData.needs || '-'}`,
+                ``,
+                `---`,
+                `Direkt zur Freigabe in den Lageplan übernehmen:`,
+                `${approvalUrl}`,
+                ``,
+                `(Beim Öffnen dieses Links wird der Vorschlag sofort in deiner Ansicht geladen.)`
+            ].join('\n'));
+
+            window.location.href = `mailto:${APPROVAL_EMAIL}?subject=${subject}&body=${body}`;
+            if (typeof showToast === 'function') {
+                showToast('E-Mail-Entwurf zur Freigabe wurde geöffnet!', '✉️');
+            }
+        }
+
+        // Initialisierung mit Raum- & Snapshot-Erkennung
+        function applyHashFromUrl(showNotification = false) {
+<!-- ... existing code ... -->
